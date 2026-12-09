@@ -44,6 +44,7 @@ final class JwsIdTokenParser implements IdTokenParserInterface
             $keySet = $keySet->all();
 
             foreach ($hmacAlgorithms as $alg) {
+                /** @psalm-suppress DeprecatedMethod */
                 $keySet[] = JWKFactory::createFromSecret($secret, ['alg' => $alg, 'use' => 'sig']);
             }
 

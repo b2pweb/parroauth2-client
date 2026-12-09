@@ -130,6 +130,7 @@ final class JwtBearerClientAuthenticationMethod implements ClientAuthenticationM
             'jti' => $jti,
         ];
 
+        /** @psalm-suppress DeprecatedMethod */
         return $this->encoder->encode(
             $claims,
             EncodingOptions::fromKey(

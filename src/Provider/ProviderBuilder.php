@@ -220,6 +220,7 @@ final class ProviderBuilder
      */
     public function addKeyFile(string $file, ?string $password = null, array $additionalValues = []): self
     {
+        /** @psalm-suppress DeprecatedMethod */
         return $this->addKey(JWKFactory::createFromKeyFile($file, $password, $additionalValues));
     }
 
