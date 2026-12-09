@@ -119,6 +119,26 @@ class LocalIntrospectionEndPointTest extends UnitTestCase
     /**
      *
      */
+    public function test_not_access_token_without_fallback_should_call_idp()
+    {
+        $this->endPoint = new LocalIntrospectionEndPoint($this->client, new JwtParser(), fallbackToNetwork: false);
+        $this->httpClient->addResponse(new Response(200, [], json_encode(['active' => true, 'sub' => 123])));
+
+        $response = $this->endPoint->refreshToken('RT')->call();
+
+        $this->assertInstanceOf(IntrospectionResponse::class, $response);
+        $this->assertTrue($response->active());
+        $this->assertEquals(123, $response->subject());
+
+        $this->assertEquals('POST', $this->httpClient->getLastRequest()->getMethod());
+        $this->assertEquals('http://op.example.com/introspection', (string) $this->httpClient->getLastRequest()->getUri());
+        $this->assertEquals('token=RT&token_type_hint=refresh_token', (string) $this->httpClient->getLastRequest()->getBody());
+        $this->assertEquals('Basic dGVzdDpteS1zZWNyZXQ=', $this->httpClient->getLastRequest()->getHeaderLine('Authorization'));
+    }
+
+    /**
+     *
+     */
     public function test_not_jwt_access_token()
     {
         $this->httpClient->addResponse(new Response(200, [], json_encode(['active' => true, 'sub' => 123])));
@@ -266,6 +286,27 @@ class LocalIntrospectionEndPointTest extends UnitTestCase
         );
 
         $this->endPoint = new LocalIntrospectionEndPoint($this->client, new JwtParser());
+
+        $response = $this->endPoint->accessToken('AT')->call();
+
+        $this->assertInstanceOf(IntrospectionResponse::class, $response);
+        $this->assertFalse($response->active());
+
+        $this->assertCount(0, $this->httpClient->getRequests());
+    }
+
+    /**
+     *
+     */
+    public function test_invalid_jwt_without_fallback()
+    {
+        $this->client = $this->provider()->client(
+            (new ClientConfig('test'))
+                ->setSecret('my-secret')
+                ->enableOpenId(true)
+        );
+
+        $this->endPoint = new LocalIntrospectionEndPoint($this->client, new JwtParser(), fallbackToNetwork: false);
 
         $response = $this->endPoint->accessToken('AT')->call();
 

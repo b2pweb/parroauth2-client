@@ -4,7 +4,9 @@ namespace Parroauth2\Client\Extension\JwtAccessToken;
 
 use Parroauth2\Client\Client;
 use Parroauth2\Client\ClientConfig;
+use Parroauth2\Client\ClientInterface;
 use Parroauth2\Client\Tests\FunctionalTestCase;
+use Parroauth2\Client\Tests\UnitTestCase;
 
 /**
  * Class JwtAccessTokenTest
@@ -33,7 +35,6 @@ class JwtAccessTokenTest extends FunctionalTestCase
                 ->setSecret('my-secret')
                 ->enableOpenId(true)
         );
-        $this->client->register(new JwtAccessToken());
     }
 
     /**
@@ -41,6 +42,7 @@ class JwtAccessTokenTest extends FunctionalTestCase
      */
     public function test_introspection()
     {
+        $this->client->register(new JwtAccessToken());
         $this->assertInstanceOf(LocalIntrospectionEndPoint::class, $this->client->endPoints()->introspection());
 
         $token = $this->client->endPoints()->token()->password('bob', '$bob')->call();
@@ -48,5 +50,38 @@ class JwtAccessTokenTest extends FunctionalTestCase
 
         $this->assertTrue($introspection->active());
         $this->assertNotEmpty($introspection->jwtId());
+    }
+
+    /**
+     *
+     */
+    public function test_introspection_without_fallback()
+    {
+        $factory = new class('') extends UnitTestCase
+        {
+            public function client(): ClientInterface
+            {
+                $this->setUp();
+
+                return $this->provider(['issuer' => 'http://localhost:5000'])->client(
+                    (new ClientConfig('test'))
+                        ->setSecret('my-secret')
+                        ->enableOpenId(true)
+                );
+            }
+        };
+
+        $localClient = $factory->client();
+        $localClient->register(new JwtAccessToken(fallbackToNetwork: false));
+        $this->assertInstanceOf(LocalIntrospectionEndPoint::class, $localClient->endPoints()->introspection());
+
+        $token = $this->client->endPoints()->token()->password('bob', '$bob')->call();
+
+        $introspection = $localClient->endPoints()->introspection()->accessToken($token->accessToken())->call();
+        $this->assertTrue($introspection->active());
+        $this->assertNotEmpty($introspection->jwtId());
+
+        $introspection = $localClient->endPoints()->introspection()->accessToken('invalid')->call();
+        $this->assertFalse($introspection->active());
     }
 }
