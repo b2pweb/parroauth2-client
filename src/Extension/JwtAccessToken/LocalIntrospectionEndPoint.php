@@ -16,8 +16,6 @@ use function trigger_error;
  */
 class LocalIntrospectionEndPoint extends IntrospectionEndPoint
 {
-    private readonly JwtParserInterface $parser;
-    private readonly ClientInterface $client;
     private readonly ClockInterface $clock;
 
     /**
@@ -27,12 +25,19 @@ class LocalIntrospectionEndPoint extends IntrospectionEndPoint
      * @param JwtParserInterface $parser
      * @param ClockInterface|null $clock
      */
-    public function __construct(ClientInterface $client, JwtParserInterface $parser, ?ClockInterface $clock = null)
-    {
+    public function __construct(
+        private readonly ClientInterface $client,
+        private readonly JwtParserInterface $parser,
+        ?ClockInterface $clock = null,
+        /**
+         * If true, tokens that cannot be decoded locally will be forwarded to the actual IdP introspection endpoint.
+         * If false, invalid token will return `{"active": false}` without calling the IdP.
+         *
+         * This parameter only affect `access_token` introspection. Other token types will always call the actual IdP.
+         */
+        private readonly bool $fallbackToNetwork = true,
+    ) {
         parent::__construct($client);
-
-        $this->parser = $parser;
-        $this->client = $client;
 
         if ($clock === null) {
             @trigger_error('Not passing the clock parameter is deprecated and will be removed in v3.', E_USER_DEPRECATED);
@@ -54,7 +59,7 @@ class LocalIntrospectionEndPoint extends IntrospectionEndPoint
         try {
             $claims = $this->parser->parse($this->get('token'), $this->client);
         } catch (\InvalidArgumentException $e) {
-            return $this->networkCall();
+            return $this->fallbackToNetwork ? $this->networkCall() : new IntrospectionResponse(['active' => false]);
         }
 
         $expired = $claims['exp'] ?? 0;

@@ -10,6 +10,9 @@ on:
       - master
       - '[1-9].[0-9]+'
 
+env:
+  COMPOSER_NO_SECURITY_BLOCKING: 1
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -107,7 +110,9 @@ jobs:
 
     - name: Run Infection
       run: |
-        git fetch --depth=1 origin $GITHUB_BASE_REF
+        if [ -n "$GITHUB_BASE_REF" ]; then
+          git fetch --depth=1 origin "$GITHUB_BASE_REF"
+        fi
         make infection-ci
 
     - name: Run PHPCS

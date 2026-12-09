@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.1.0
+
+- Add parameter to `JwtAccessToken` to disable fallback network call on introspection endpoint if the token is invalid
+
 ## v2.0.0
 
 - Use of PSR-20 clock for claims checking

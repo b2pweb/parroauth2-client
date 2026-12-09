@@ -41,7 +41,7 @@ infection.phar:
 
 infection: infection.phar test-server run-infection kill-test-server
 
-infection-ci: INFECTION_ARGS=--logger-github --git-diff-filter=AM
+infection-ci: INFECTION_ARGS=--logger-github --git-diff-filter=AM $(if $(GITHUB_BASE_REF),--git-diff-base=origin/$(GITHUB_BASE_REF))
 infection-ci: INFECTION_VERSION=0.29.14
 infection-ci: infection
 
