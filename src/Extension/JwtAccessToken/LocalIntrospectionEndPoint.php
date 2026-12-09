@@ -29,7 +29,6 @@ class LocalIntrospectionEndPoint extends IntrospectionEndPoint
         private readonly ClientInterface $client,
         private readonly JwtParserInterface $parser,
         ?ClockInterface $clock = null,
-
         /**
          * If true, tokens that cannot be decoded locally will be forwarded to the actual IdP introspection endpoint.
          * If false, invalid token will return `{"active": false}` without calling the IdP.
