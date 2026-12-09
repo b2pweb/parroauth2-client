@@ -110,7 +110,9 @@ jobs:
 
     - name: Run Infection
       run: |
-        git fetch --depth=1 origin $GITHUB_BASE_REF
+        if [ -n "$GITHUB_BASE_REF" ]; then
+          git fetch --depth=1 origin "$GITHUB_BASE_REF"
+        fi
         make infection-ci
 
     - name: Run PHPCS
